@@ -41,3 +41,7 @@
 (test
  (name test_engine)
  (libraries ounit2 team_project))
+
+(test
+ (name test_expectimax_bot)
+ (libraries ounit2 team_project))
