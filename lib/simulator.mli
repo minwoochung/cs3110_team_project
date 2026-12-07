@@ -1,94 +1,80 @@
 
 (** Simulation and evaluation of Yahtzee bots.
 
-    This module runs complete Yahtzee games using bot
-    strategies and collects results from repeated games.
+    This module runs complete Yahtzee games using bot strategies and
+    collects statistics from repeated games.
 
-    Each simulation uses an explicit random seed to make
-    its results reproducible. *)
+    Each simulation uses an explicit seed for reproducibility. *)
 
-(** The result of a completed game.
-
-    [scores] contains the final total score of each player
-    in player order.
-
-    [winner] is [Some i] if player [i] has the unique
-    highest score, or [None] if the highest score is tied. *)
 type game_result = {
   scores : int list;
   winner : int option;
 }
+(** The result of one completed game.
 
-(** Statistics collected from repeated games.
+    [scores] contains final scores in player order.
 
-    [games_played] is the number of completed games.
+    [winner] is [Some i] if player [i] is the unique winner,
+    or [None] if the highest score is tied. *)
 
-    [average_scores] contains the mean final score of each
-    player, in player order.
-
-    [wins] contains the number of games each player wins
-    outright, excluding ties.
-
-    [ties] is the number of games in which multiple players
-    share the highest score. *)
 type simulation_result = {
   games_played : int;
   average_scores : float list;
+  median_scores : float list;
+  stddev_scores : float list;
+  upper_bonus_rates : float list;
+  yahtzee_rates : float list;
   wins : int list;
   ties : int;
 }
+(** Statistics from repeated games.
 
-(** The interface for a bot that can participate in
-    a simulation. *)
+    [games_played] is the number of completed games.
+
+    [average_scores] contains mean final scores.
+
+    [median_scores] contains median final scores.
+
+    [stddev_scores] contains population standard deviations.
+
+    [upper_bonus_rates] contains the proportion of games in which
+    each player earns the 35-point upper-section bonus.
+
+    [yahtzee_rates] contains the proportion of games in which
+    each player records 50 points in the Yahtzee category.
+
+    Both rates are between 0.0 and 1.0.
+
+    [wins] contains outright wins, excluding ties.
+
+    [ties] is the number of games without a unique winner.
+
+    All per-player lists follow the player order. *)
+
 module type BOT = Bot_intf.BOT
 
-(** A simulator for a fixed collection of bot strategies.
-
-    [Make] creates a simulator in which the bots supplied
-    through [BOTS] compete against one another. *)
 module type BOTS = sig
-  (** [bots] is a nonempty list of bot modules.
-
-      The order of the list determines the player order. *)
   val bots : (module BOT) list
 end
 
-(** [Make (B)] is a simulator using the bots in [B.bots].
-
-    The number and order of players are determined by
-    [B.bots]. *)
 module Make (B : BOTS) : sig
-
-  (** [run_game seed] is the result of one complete game
-      played by the configured bots.
-
-      The game is initialized using [seed]. Each bot makes
-      decisions using observations derived from the current
-      game state.
-
-      Every bot uses all three rolls in each turn before
-      selecting a scoring category.
-
-      Bot random generators are derived deterministically
-      from [seed] and are separate from the game's dice
-      random generator.
-
-      Requires: [B.bots] is nonempty and each bot follows
-      the [BOT] interface contracts. *)
   val run_game : int -> game_result
+  (** [run_game seed] runs one complete Yahtzee game.
 
-  (** [run_many n seed] is the summary of [n] completed
-      games played by the configured bots.
+      Each bot uses all three rolls before selecting a category.
+      Bot random generators are independent of the game generator.
 
-      Game [i] uses a deterministic seed derived from
-      [seed] and [i], so repeated calls with the same
-      arguments produce the same results.
+      Requires: [B.bots] is nonempty. *)
 
-      [average_scores] contains the arithmetic mean of
-      each player's final scores across all [n] games.
+  val run_many : int -> int -> simulation_result
+  (** [run_many n seed] runs [n] games.
+
+      Game [i] uses seed [seed + i].
+
+      The result includes score statistics, upper-bonus rates,
+      Yahtzee rates, wins, and ties.
 
       Requires: [n] > 0 and [B.bots] is nonempty.
 
-      Raises: [Invalid_argument] if [n] is not positive. *)
-  val run_many : int -> int -> simulation_result
+      Raises: [Invalid_argument] if a precondition is violated. *)
 end

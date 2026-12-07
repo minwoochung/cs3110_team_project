@@ -2,3 +2,7 @@
  (public_name team_project)
  (name main)
  (libraries team_project))
+
+(executable
+ (name tournament_demo)
+ (libraries team_project))
