@@ -1,5 +1,5 @@
-(** The "Upper-Bonus Chaser" human-expert bot. See [expert_bot.mli] for a
-    description of every rule. *)
+(** The "Upper-Bonus Chaser" human-expert bot. See [upper_bonus_chaser.mli] for
+    a description of every rule. *)
 
 let upper_categories = Categories.[ Ones; Twos; Threes; Fours; Fives; Sixes ]
 let faces = [ 1; 2; 3; 4; 5; 6 ]
@@ -123,7 +123,7 @@ let choose_keep (_rng : Random.State.t) (obs : Bot_intf.observation) :
 let choose_category (_rng : Random.State.t) (obs : Bot_intf.observation) :
     Categories.t =
   match obs.legal_categories with
-  | [] -> invalid_arg "Expert_bot.choose_category: no legal categories"
+  | [] -> invalid_arg "Upper_bonus_chaser.choose_category: no legal categories"
   | first :: rest ->
       let u = utility obs.scorecard obs.dice in
       List.fold_left (fun best c -> if u c > u best then c else best) first rest

@@ -9,13 +9,21 @@ let rec choose_bot () =
   print_endline "Choose a bot opponent:";
   print_endline "  1. Random";
   print_endline "  2. Greedy";
-  print_endline "  3. Expert (Upper-Bonus Chaser)";
+  print_endline "  3. Upper-Bonus Chaser";
+  print_endline "  4. Yahtzee Hunter";
+  print_endline "  5. Lower-Section First";
   match String.lowercase_ascii (String.trim (read_input "> ")) with
   | "1" | "random" -> ((module Random_bot : Bot_intf.BOT), "Random")
   | "2" | "greedy" -> ((module Greedy_bot : Bot_intf.BOT), "Greedy")
-  | "3" | "expert" -> ((module Expert_bot : Bot_intf.BOT), "Expert")
+  | "3" | "chaser" | "expert" ->
+      ((module Upper_bonus_chaser : Bot_intf.BOT), "Upper-Bonus Chaser")
+  | "4" | "hunter" -> ((module Yahtzee_hunter : Bot_intf.BOT), "Yahtzee Hunter")
+  | "5" | "lower" ->
+      ((module Lower_section_first : Bot_intf.BOT), "Lower-Section First")
   | _ ->
-      print_endline "Please enter 1 (Random), 2 (Greedy), or 3 (Expert).";
+      print_endline
+        "Please enter 1 (Random), 2 (Greedy), 3 (Upper-Bonus Chaser), 4 \
+         (Yahtzee Hunter), or 5 (Lower-Section First).";
       choose_bot ()
 
 let apply game action =

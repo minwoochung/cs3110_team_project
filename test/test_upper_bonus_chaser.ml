@@ -23,10 +23,11 @@ let make_obs ?(card = Scorecard.create ()) values : Bot_intf.observation =
     legal_categories = Scorecard.available_categories card;
   }
 
-let keep ?card values = Expert_bot.choose_keep (rng ()) (make_obs ?card values)
+let keep ?card values =
+  Upper_bonus_chaser.choose_keep (rng ()) (make_obs ?card values)
 
 let pick ?card values =
-  Expert_bot.choose_category (rng ()) (make_obs ?card values)
+  Upper_bonus_chaser.choose_category (rng ()) (make_obs ?card values)
 
 let pp_mask m = "[" ^ String.concat "; " (List.map string_of_bool m) ^ "]"
 let pp_cat = Categories.to_string
@@ -45,56 +46,61 @@ let f = false
 let helper_tests =
   [
     ( "par upper is three of a face" >:: fun _ ->
-      assert_equal 18 (Expert_bot.par Categories.Sixes);
-      assert_equal 3 (Expert_bot.par Categories.Ones) );
+      assert_equal 18 (Upper_bonus_chaser.par Categories.Sixes);
+      assert_equal 3 (Upper_bonus_chaser.par Categories.Ones) );
     ( "upper pars add up to the bonus line" >:: fun _ ->
       let total =
         List.fold_left
           (fun acc c ->
-            if Categories.is_upper c then acc + Expert_bot.par c else acc)
+            if Categories.is_upper c then acc + Upper_bonus_chaser.par c
+            else acc)
           0 Categories.all
       in
       assert_equal 63 total );
     ( "longest run finds a small straight" >:: fun _ ->
       assert_equal (1, 4)
-        (Expert_bot.longest_run (Dice.of_list [ 3; 1; 4; 2; 6 ])) );
+        (Upper_bonus_chaser.longest_run (Dice.of_list [ 3; 1; 4; 2; 6 ])) );
     ( "longest run of identical dice is 1" >:: fun _ ->
       assert_equal (5, 1)
-        (Expert_bot.longest_run (Dice.of_list [ 5; 5; 5; 5; 5 ])) );
+        (Upper_bonus_chaser.longest_run (Dice.of_list [ 5; 5; 5; 5; 5 ])) );
     ( "longest run tie goes to higher values" >:: fun _ ->
       assert_equal (5, 2)
-        (Expert_bot.longest_run (Dice.of_list [ 1; 2; 5; 6; 1 ])) );
+        (Upper_bonus_chaser.longest_run (Dice.of_list [ 1; 2; 5; 6; 1 ])) );
     ( "target is the most common value" >:: fun _ ->
       assert_equal 3
-        (Expert_bot.target_value (Scorecard.create ())
+        (Upper_bonus_chaser.target_value (Scorecard.create ())
            (Dice.of_list [ 3; 6; 3; 1; 3 ])) );
     ( "target tie prefers higher value" >:: fun _ ->
       assert_equal 6
-        (Expert_bot.target_value (Scorecard.create ())
+        (Upper_bonus_chaser.target_value (Scorecard.create ())
            (Dice.of_list [ 2; 2; 6; 6; 4 ])) );
     ( "target tie prefers an open upper category" >:: fun _ ->
       let card = card_with [ (Categories.Sixes, 18) ] in
       assert_equal 2
-        (Expert_bot.target_value card (Dice.of_list [ 2; 2; 6; 6; 4 ])) );
+        (Upper_bonus_chaser.target_value card (Dice.of_list [ 2; 2; 6; 6; 4 ]))
+    );
     ( "bonus live on a new card" >:: fun _ ->
-      assert_bool "live" (Expert_bot.bonus_live (Scorecard.create ())) );
+      assert_bool "live" (Upper_bonus_chaser.bonus_live (Scorecard.create ()))
+    );
     ( "bonus not live once earned" >:: fun _ ->
       let card =
         card_with Categories.[ (Fours, 16); (Fives, 20); (Sixes, 30) ]
       in
-      assert_bool "earned" (not (Expert_bot.bonus_live card)) );
+      assert_bool "earned" (not (Upper_bonus_chaser.bonus_live card)) );
     ( "bonus not live once unreachable" >:: fun _ ->
       let card = card_with Categories.[ (Fives, 0); (Sixes, 0) ] in
-      assert_bool "unreachable" (not (Expert_bot.bonus_live card)) );
+      assert_bool "unreachable" (not (Upper_bonus_chaser.bonus_live card)) );
     ( "utility adds bonus push at par" >:: fun _ ->
       let dice = Dice.of_list [ 6; 6; 6; 1; 2 ] in
       assert_equal
-        (18 - 18 + Expert_bot.bonus_push)
-        (Expert_bot.utility (Scorecard.create ()) dice Categories.Sixes) );
+        (18 - 18 + Upper_bonus_chaser.bonus_push)
+        (Upper_bonus_chaser.utility (Scorecard.create ()) dice Categories.Sixes)
+    );
     ( "utility below par has no push" >:: fun _ ->
       let dice = Dice.of_list [ 6; 6; 3; 1; 2 ] in
       assert_equal (-6)
-        (Expert_bot.utility (Scorecard.create ()) dice Categories.Sixes) );
+        (Upper_bonus_chaser.utility (Scorecard.create ()) dice Categories.Sixes)
+    );
   ]
 
 (* ---------- reroll rules ---------- *)
@@ -159,20 +165,27 @@ let pick_tests =
     ( "empty legal list raises" >:: fun _ ->
       let obs = { (make_obs [ 1; 2; 3; 4; 5 ]) with legal_categories = [] } in
       assert_raises
-        (Invalid_argument "Expert_bot.choose_category: no legal categories")
-        (fun () -> Expert_bot.choose_category (rng ()) obs) );
+        (Invalid_argument
+           "Upper_bonus_chaser.choose_category: no legal categories") (fun () ->
+          Upper_bonus_chaser.choose_category (rng ()) obs) );
   ]
 
 (* ---------- full games ---------- *)
 
-module Expert_vs_greedy = Simulator.Make (struct
+module Chaser_vs_greedy = Simulator.Make (struct
   let bots =
-    [ (module Expert_bot : Bot_intf.BOT); (module Greedy_bot : Bot_intf.BOT) ]
+    [
+      (module Upper_bonus_chaser : Bot_intf.BOT);
+      (module Greedy_bot : Bot_intf.BOT);
+    ]
 end)
 
-module Expert_vs_random = Simulator.Make (struct
+module Chaser_vs_random = Simulator.Make (struct
   let bots =
-    [ (module Expert_bot : Bot_intf.BOT); (module Random_bot : Bot_intf.BOT) ]
+    [
+      (module Upper_bonus_chaser : Bot_intf.BOT);
+      (module Random_bot : Bot_intf.BOT);
+    ]
 end)
 
 let avg r i = List.nth r.Simulator.average_scores i
@@ -180,23 +193,23 @@ let avg r i = List.nth r.Simulator.average_scores i
 let game_tests =
   [
     ( "plays complete games with legal moves" >:: fun _ ->
-      let r = Expert_vs_greedy.run_many 200 7 in
+      let r = Chaser_vs_greedy.run_many 200 7 in
       assert_equal 200 r.games_played );
     ( "same seed gives the same game" >:: fun _ ->
-      assert_equal (Expert_vs_greedy.run_game 11) (Expert_vs_greedy.run_game 11)
+      assert_equal (Chaser_vs_greedy.run_game 11) (Chaser_vs_greedy.run_game 11)
     );
-    ( "beats the random bot on average" >:: fun _ ->
-      let r = Expert_vs_random.run_many 300 1 in
-      assert_bool "expert > random" (avg r 0 > avg r 1) );
-    ( "beats the greedy bot on average" >:: fun _ ->
-      let r = Expert_vs_greedy.run_many 1000 1 in
-      Printf.printf "\nExpert avg %.1f vs Greedy avg %.1f over 1000 games\n"
+    ( "chaser beats the random bot on average" >:: fun _ ->
+      let r = Chaser_vs_random.run_many 300 1 in
+      assert_bool "chaser > random" (avg r 0 > avg r 1) );
+    ( "chaser beats the greedy bot on average" >:: fun _ ->
+      let r = Chaser_vs_greedy.run_many 1000 1 in
+      Printf.printf "\nChaser avg %.1f vs Greedy avg %.1f over 1000 games\n"
         (avg r 0) (avg r 1);
-      assert_bool "expert > greedy" (avg r 0 > avg r 1) );
+      assert_bool "chaser > greedy" (avg r 0 > avg r 1) );
   ]
 
 let suite =
-  "Expert bot tests"
+  "Upper-Bonus Chaser tests"
   >::: [
          "helpers" >::: helper_tests;
          "choose_keep" >::: keep_tests;
