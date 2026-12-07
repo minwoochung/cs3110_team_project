@@ -45,3 +45,7 @@
 (test
  (name test_expectimax_bot)
  (libraries ounit2 team_project))
+
+(test
+ (name test_rollout_bot)
+ (libraries ounit2 team_project))
