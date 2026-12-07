@@ -1,7 +1,8 @@
 (* Timing and score-vs-compute experiment for the probability strategies.
 
    Usage: dune exec bin/probability_experiment.exe [games]
-   (default 1000 games per bot, seed 42)
+   (default 1000 games per bot, seed 42; the 250-sample rollout bot takes a
+   few minutes at 1000 games, so try 200 first)
 
    Times are CPU time from Sys.time, so they do not depend on what else the
    computer is doing, but they will differ between computers. *)
@@ -70,6 +71,18 @@ let decision_timing () =
   Printf.printf "later decision in the same turn (cached):    %.3f ms\n\n"
     (warm /. 1000.)
 
+module Rollout_10 = Rollout_bot.Make (struct
+  let samples = 10
+end)
+
+module Rollout_50 = Rollout_bot.Make (struct
+  let samples = 50
+end)
+
+module Rollout_250 = Rollout_bot.Make (struct
+  let samples = 250
+end)
+
 (* Every bot is run on its own, so the scores measure solo play. *)
 let bots : (string * (module Bot_intf.BOT)) list =
   [
@@ -79,7 +92,11 @@ let bots : (string * (module Bot_intf.BOT)) list =
     ("Yahtzee Hunter", (module Yahtzee_hunter));
     ("Lower-Section First", (module Lower_section_first));
     ("Expectimax (raw score)", (module Expectimax_bot));
+    ("Rollout (10 samples)", (module Rollout_10));
+    ("Rollout (50 samples)", (module Rollout_50));
+    ("Rollout (250 samples)", (module Rollout_250));
     ("Expectimax (bonus-aware)", (module Expectimax_bot.Bonus_aware));
+    ("Expectimax (bonus model)", (module Expectimax_bot.Bonus_probability));
   ]
 
 let score_vs_compute games =

@@ -146,6 +146,35 @@ let consistency_tests =
             [ true; true; true; true; true ]) );
   ]
 
+(* Hand-checked values for the whole-game model. One die chased for a whole
+   turn shows the face with probability q = 91/216. *)
+let q = 91. /. 216.
+
+let bonus_model_tests =
+  [
+    ( "chase probability is 1 - (5/6)^3" >:: fun _ ->
+      assert_float q Expectimax_bot.chase_probability );
+    ( "bonus already reached has probability 1" >:: fun _ ->
+      assert_float 1.0 (Expectimax_bot.bonus_probability 63 []) );
+    ( "bonus short with no upper boxes left has probability 0" >:: fun _ ->
+      assert_float 0.0 (Expectimax_bot.bonus_probability 60 []) );
+    ( "need 30 with only Sixes open: all five dice must be 6" >:: fun _ ->
+      assert_float (q ** 5.)
+        (Expectimax_bot.bonus_probability 33 [ Categories.Sixes ]) );
+    ( "need 18 with only Sixes open: at least three 6s" >:: fun _ ->
+      (* C(5,3) = 10, C(5,4) = 5, C(5,5) = 1 *)
+      let p k ways =
+        ways *. (q ** float_of_int k) *. ((1. -. q) ** float_of_int (5 - k))
+      in
+      assert_float
+        (p 3 10. +. p 4 5. +. p 5 1.)
+        (Expectimax_bot.bonus_probability 45 [ Categories.Sixes ]) );
+    ( "expected box score: upper uses 5q per face, lower uses par" >:: fun _ ->
+      assert_float (6. *. 5. *. q)
+        (Expectimax_bot.expected_box_score Categories.Sixes);
+      assert_float 22.0 (Expectimax_bot.expected_box_score Categories.Chance) );
+  ]
+
 module Expectimax_vs_greedy = Simulator.Make (struct
   let bots =
     [
@@ -157,6 +186,14 @@ module Bonus_aware_vs_raw = Simulator.Make (struct
   let bots =
     [
       (module Expectimax_bot.Bonus_aware : Bot_intf.BOT);
+      (module Expectimax_bot : Bot_intf.BOT);
+    ]
+end)
+
+module Probability_vs_raw = Simulator.Make (struct
+  let bots =
+    [
+      (module Expectimax_bot.Bonus_probability : Bot_intf.BOT);
       (module Expectimax_bot : Bot_intf.BOT);
     ]
 end)
@@ -177,6 +214,13 @@ let game_tests =
       Printf.printf "\nExpectimax avg %.1f vs Greedy avg %.1f over 300 games\n"
         (avg r 0) (avg r 1);
       assert_bool "expectimax > greedy" (avg r 0 > avg r 1) );
+    ( "bonus-probability version plays legal, reproducible games" >:: fun _ ->
+      assert_equal (Probability_vs_raw.run_game 5) (Probability_vs_raw.run_game 5);
+      let r = Probability_vs_raw.run_many 200 1 in
+      Printf.printf
+        "\nBonus-probability avg %.1f vs raw-score avg %.1f over 200 games\n"
+        (avg r 0) (avg r 1);
+      assert_bool "bonus-probability > raw" (avg r 0 > avg r 1) );
     ( "bonus-aware version beats the raw-score version" >:: fun _ ->
       let r = Bonus_aware_vs_raw.run_many 300 1 in
       Printf.printf
@@ -191,6 +235,7 @@ let suite =
          "hand-solved positions" >::: hand_solved_tests;
          "choose_category" >::: category_tests;
          "consistency" >::: consistency_tests;
+         "whole-game model" >::: bonus_model_tests;
          "games" >::: game_tests;
        ]
 

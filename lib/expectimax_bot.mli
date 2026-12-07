@@ -84,3 +84,40 @@ include S
     box, plus a bonus for hitting par in an upper box while the 35-point bonus
     is still reachable. *)
 module Bonus_aware : S
+
+(** {1 A whole-game evaluation}
+
+    The evaluations above only look at the current turn, or use fixed rules of
+    thumb. {!Bonus_probability} instead estimates how the rest of the game will
+    go. It charges each category its expected score (the "opportunity cost" of
+    using the box now), and it adds 35 points times the change in the chance
+    of finishing with the upper-section bonus. *)
+
+val chase_probability : float
+(** [chase_probability] is the chance that one die ends up showing a chosen
+    face when a player spends a whole turn collecting that face: the die gets
+    three tries, so it is [1 - (5/6)^3 = 91/216]. *)
+
+val bonus_probability : int -> Categories.t list -> float
+(** [bonus_probability subtotal open_upper] is the estimated chance of
+    reaching the 63-point upper bonus when the upper subtotal is [subtotal] and
+    the upper boxes in [open_upper] are still unused.
+
+    The model assumes each open upper box with face [v] is eventually filled by
+    a turn spent collecting [v], so it scores [v * k] where [k] is binomial
+    with 5 trials and success probability {!chase_probability}. It is [1.0]
+    when [subtotal >= 63].
+
+    Requires: every element of [open_upper] is an upper category, with no
+    duplicates. *)
+
+val expected_box_score : Categories.t -> float
+(** [expected_box_score c] is the score the model expects for box [c] later
+    in the game: [v * 5 * chase_probability] for an upper box with face [v],
+    and {!Upper_bonus_chaser.par} for a lower box. *)
+
+module Bonus_probability : S
+(** An Expectimax bot whose value for scoring [dice] in [c] is
+    [score - expected_box_score c + 35 * (p_after - p_before)], where the [p]
+    values come from {!bonus_probability}. *)
+
