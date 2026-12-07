@@ -5,22 +5,20 @@
 (generate_opam_files true)
 
 (source
- (github username/reponame))
+ (github minwoochung/cs3110_team_project))
 
-(authors "Author Name <author@example.com>")
-
-(maintainers "Maintainer Name <maintainer@example.com>")
-
-(license LICENSE)
-
-(documentation https://url/to/documentation)
+(authors
+ "Minwoo Chung"
+ "Sophia Evans"
+ "Kevin Liu"
+ "Yutong Chen"
+ "Dian Yang")
 
 (package
  (name team_project)
- (synopsis "A short synopsis")
- (description "A longer description")
- (depends ocaml)
- (tags
-  ("add topics" "to describe" your project)))
-
-; See the complete stanza docs at https://dune.readthedocs.io/en/stable/reference/dune-project/index.html
+ (synopsis "A terminal-based Yahtzee game and strategy simulator")
+ (description
+  "An OCaml Yahtzee game with human play, bot strategies, tournament simulations, statistical analysis, and CSV export.")
+ (depends
+  ocaml
+  (ounit2 :with-test)))

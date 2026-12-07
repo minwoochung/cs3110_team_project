@@ -711,6 +711,10 @@ let suite =
          "zero_yahtzee_no_joker_bonus">:: test_zero_yahtzee_no_joker_bonus;
          "repeat_50_forced_upper" >:: test_repeat_50_forced_upper;
          "repeat_50_bonus" >:: test_repeat_50_bonus;
+         "joker_lower_categories" >:: test_joker_lower_categories;
+         "joker_full_house" >:: test_joker_full_house;
+         "joker_small_straight" >:: test_joker_small_straight;
+         "joker_large_straight" >:: test_joker_large_straight;
        ]
 
 let () = run_test_tt_main suite
