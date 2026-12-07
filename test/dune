@@ -17,3 +17,19 @@
 (test
  (name test_probability)
  (libraries ounit2 team_project))
+
+(test
+ (name test_simulator_stats)
+ (libraries ounit2 team_project))
+
+ (test
+ (name test_tournament)
+ (libraries ounit2 team_project))
+
+ (test
+ (name test_tournament_csv)
+ (libraries ounit2 team_project))
+
+ (test
+ (name test_engine)
+ (libraries ounit2 team_project))
