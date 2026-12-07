@@ -6,3 +6,6 @@
 (executable
  (name tournament_demo)
  (libraries team_project))
+(executable
+ (name probability_experiment)
+ (libraries team_project))
