@@ -1,3 +1,4 @@
+
 let render_dice = function
   | None -> "Dice: not rolled yet"
   | Some dice ->
@@ -68,7 +69,6 @@ let render_game (state : Game.game_state) =
       "Scores: " ^ scores;
     ]
   in
-  (* The full scorecard is only shown when the player must score. *)
   let scorecard =
     if state.phase = Game.In_turn && rolls_remaining = 0 then
       [ ""; render_scorecard current.Game.scorecard ]
@@ -79,7 +79,8 @@ let render_game (state : Game.game_state) =
 let render_score_menu card dice categories =
   let points category =
     match dice with
-    | Some d -> Printf.sprintf "%3d" (Scoring.score d category)
+    | Some d ->
+        Printf.sprintf "%3d" (Game.score_for_category card d category)
     | None -> "  -"
   in
   let rows =
@@ -91,10 +92,11 @@ let render_score_menu card dice categories =
       categories
   in
   String.concat "\n"
-    (("Choose a category (points if scored now):" :: rows)
+    (("Choose a category (category points if scored now):" :: rows)
     @ [ Printf.sprintf "Total so far: %d" (Scorecard.total_score card) ])
 
-let render_turn_banner name = Printf.sprintf "\n=== %s's turn ===" name
+let render_turn_banner name =
+  Printf.sprintf "\n=== %s's turn ===" name
 
 let render_bot_roll name roll_number dice keep =
   let header = Printf.sprintf "%s, roll %d of 3:" name roll_number in
@@ -125,9 +127,9 @@ let render_bot_roll name roll_number dice keep =
   in
   String.concat "\n" (header :: render_dice (Some dice) :: keep_lines)
 
-let render_bot_score name dice category =
+let render_bot_score name card dice category =
   Printf.sprintf "%s scores %d in %s." name
-    (Scoring.score dice category)
+    (Game.score_for_category card dice category)
     (Categories.to_string category)
 
 let parse_keep_positions input =
@@ -153,7 +155,8 @@ let parse_keep_positions input =
               Error ("Die position entered more than once: " ^ token)
           | Some position -> parse_tokens (position :: positions) rest)
     in
-    parse_tokens [] tokens
+    if tokens = [] then Error "Enter die positions, all, or none"
+    else parse_tokens [] tokens
 
 let parse_category categories input =
   let trimmed = String.trim input in

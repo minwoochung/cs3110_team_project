@@ -1,3 +1,4 @@
+
 open OUnit2
 open Team_project
 
@@ -29,7 +30,9 @@ let test_invalid_keep_positions _ =
   assert_bool "Non-numeric input should be rejected"
     (Result.is_error (Terminal_ui.parse_keep_positions "one"));
   assert_bool "Empty input should be rejected"
-    (Result.is_error (Terminal_ui.parse_keep_positions ""))
+    (Result.is_error (Terminal_ui.parse_keep_positions ""));
+  assert_bool "Comma-only input should be rejected"
+    (Result.is_error (Terminal_ui.parse_keep_positions ", ,"))
 
 let test_parse_category _ =
   let categories = [ Categories.Ones; Categories.Chance ] in
@@ -70,7 +73,8 @@ let test_render_score_menu _ =
   in
   assert_bool "Should number the categories"
     (contains rendered "1. Ones" && contains rendered "2. Chance");
-  assert_bool "Should show the total" (contains rendered "Total so far: 0")
+  assert_bool "Should show the total"
+    (contains rendered "Total so far: 0")
 
 let test_render_bot_roll _ =
   let dice = Dice.of_list [ 4; 4; 2; 6; 1 ] in
@@ -78,16 +82,62 @@ let test_render_bot_roll _ =
     Terminal_ui.render_bot_roll "Greedy" 1 dice
       (Some [ true; true; false; false; false ])
   in
-  assert_bool "Should name the roll" (contains rendered "Greedy, roll 1 of 3");
+  assert_bool "Should name the roll"
+    (contains rendered "Greedy, roll 1 of 3");
   assert_bool "Should say which dice are kept"
     (contains rendered "keeps dice 1, 2 and rerolls the rest");
   let final = Terminal_ui.render_bot_roll "Greedy" 3 dice None in
-  assert_bool "Final roll has no keep summary" (not (contains final "keeps"))
+  assert_bool "Final roll has no keep summary"
+    (not (contains final "keeps"))
 
 let test_render_bot_score _ =
+  let card = Scorecard.create () in
   let dice = Dice.of_list [ 2; 2; 3; 3; 3 ] in
   assert_equal "Greedy scores 25 in Full House."
-    (Terminal_ui.render_bot_score "Greedy" dice Categories.Full_house)
+    (Terminal_ui.render_bot_score "Greedy" card dice Categories.Full_house)
+
+let record card category points =
+  match Scorecard.record_score card category points with
+  | Ok updated -> updated
+  | Error message -> failwith message
+
+let joker_card () =
+  let card = Scorecard.create () in
+  let card = record card Categories.Yahtzee 50 in
+  record card Categories.Sixes 30
+
+let test_joker_score_menu _ =
+  let card = joker_card () in
+  let dice = Some (Dice.of_list [ 6; 6; 6; 6; 6 ]) in
+  let cases =
+    [
+      (Categories.Full_house, 25);
+      (Categories.Small_straight, 30);
+      (Categories.Large_straight, 40);
+    ]
+  in
+  List.iter
+    (fun (category, expected) ->
+      let rendered =
+        Terminal_ui.render_score_menu card dice [ category ]
+      in
+      let expected_row =
+        Printf.sprintf "  %2d. %-18s %3d" 1
+          (Categories.to_string category) expected
+      in
+      assert_bool "Should display the correct Joker category score"
+        (contains rendered expected_row))
+    cases
+
+let test_joker_bot_score _ =
+  let card = joker_card () in
+  let dice = Dice.of_list [ 6; 6; 6; 6; 6 ] in
+  assert_equal "Greedy scores 25 in Full House."
+    (Terminal_ui.render_bot_score "Greedy" card dice Categories.Full_house);
+  assert_equal "Greedy scores 30 in Small Straight."
+    (Terminal_ui.render_bot_score "Greedy" card dice Categories.Small_straight);
+  assert_equal "Greedy scores 40 in Large Straight."
+    (Terminal_ui.render_bot_score "Greedy" card dice Categories.Large_straight)
 
 let suite =
   "Terminal UI Tests"
@@ -101,6 +151,8 @@ let suite =
          "render_score_menu" >:: test_render_score_menu;
          "render_bot_roll" >:: test_render_bot_roll;
          "render_bot_score" >:: test_render_bot_score;
+         "joker_score_menu" >:: test_joker_score_menu;
+         "joker_bot_score" >:: test_joker_bot_score;
        ]
 
 let () = run_test_tt_main suite

@@ -136,3 +136,13 @@ val final_scores : t -> int list
     Requires: [is_finished game] is [true].
 
     Raises: [Invalid_argument] if [game] has not finished. *)
+
+val score_for_category : Scorecard.t -> Dice.t -> Categories.t -> int
+(** [score_for_category card dice category] is the number of points
+    recorded in [category] for [dice], taking the applicable Joker
+    rules into account.
+
+    Requires: [category] is a legal scoring category.
+
+    The result does not include additional Yahtzee bonuses or
+    the upper-section bonus. *)

@@ -60,7 +60,7 @@ During each turn, enter dice positions to keep selected dice, `none` to reroll a
 dune exec ./bin/tournament_demo.exe
 ```
 
-This runs 1,000 games with Random, Greedy, and Keep-Most-Common using a starting seed of 42.
+This runs 1,000 games with Random, Greedy, and Upper-Bonus Chaser using a starting seed of 42.
 
 The program prints performance statistics and exports the results to `tournament_results.csv`.
 

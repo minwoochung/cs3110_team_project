@@ -1,28 +1,21 @@
 
 open Team_project
 
-module Keep_most_common_bot : Bot_intf.BOT = struct
-  let choose_keep = Keep_most_common.choose_keep
-  let choose_category = Greedy_bot.choose_category
-end
-
-(** Run a tournament using the three baseline bots. *)
+(** Run a tournament comparing random, greedy, and expert strategies. *)
 let () =
   let participants : Tournament.participant list =
     [
       ("Random", (module Random_bot : Bot_intf.BOT));
       ("Greedy", (module Greedy_bot : Bot_intf.BOT));
-      ( "Keep-Most-Common",
-        (module Keep_most_common_bot : Bot_intf.BOT) );
+      ( "Upper-Bonus Chaser",
+        (module Upper_bonus_chaser : Bot_intf.BOT) );
     ]
   in
 
   let games = 1000 in
   let seed = 42 in
 
-  let result =
-    Tournament.run ~games ~seed participants
-  in
+  let result = Tournament.run ~games ~seed participants in
 
   Printf.printf "Yahtzee Tournament Results\n";
   Printf.printf "Games: %d\n" result.games_played;

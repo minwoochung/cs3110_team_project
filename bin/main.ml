@@ -121,11 +121,13 @@ let bot_turn (module Bot : Bot_intf.BOT) bot_name game bot_rng =
              (Some keep));
         play (apply game (Game.Reroll keep)))
       else
-        let category = Bot.choose_category bot_rng observation in
-        print_endline
-          (Terminal_ui.render_bot_roll bot_name state.rolls_used dice None);
-        print_endline (Terminal_ui.render_bot_score bot_name dice category);
-        apply game (Game.Score category)
+  let category = Bot.choose_category bot_rng observation in
+  print_endline
+    (Terminal_ui.render_bot_roll bot_name state.rolls_used dice None);
+  print_endline
+    (Terminal_ui.render_bot_score bot_name observation.scorecard
+       dice category);
+  apply game (Game.Score category)
   in
   print_endline (Terminal_ui.render_turn_banner bot_name);
   play game
